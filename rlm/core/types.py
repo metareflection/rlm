@@ -12,6 +12,9 @@ ClientBackend = Literal[
     "anthropic",
     "azure_openai",
     "gemini",
+    "bedrock",
+    "vertex",
+    "ollama",
 ]
 EnvironmentType = Literal["local", "docker", "modal", "prime", "daytona"]
 
