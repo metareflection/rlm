@@ -194,6 +194,7 @@ class DockerREPL(NonIsolatedEnv):
         setup_code: str | None = None,
         persistent: bool = False,
         depth: int = 1,
+        volumes: dict[str, str] | None = None,
         **kwargs,
     ):
         if persistent:
@@ -204,6 +205,7 @@ class DockerREPL(NonIsolatedEnv):
 
         self.image = image
         self.lm_handler_address = lm_handler_address
+        self.volumes = volumes or {}
         self.container_id: str | None = None
         self.proxy_server: HTTPServer | None = None
         self.proxy_thread: threading.Thread | None = None
@@ -242,24 +244,20 @@ class DockerREPL(NonIsolatedEnv):
         self.proxy_thread.start()
 
         # Start Docker container
-        result = subprocess.run(
-            [
-                "docker",
-                "run",
-                "-d",
-                "--rm",
-                "-v",
-                f"{self.temp_dir}:/workspace",
-                "--add-host",
-                "host.docker.internal:host-gateway",
-                self.image,
-                "tail",
-                "-f",
-                "/dev/null",
-            ],
-            capture_output=True,
-            text=True,
-        )
+        docker_cmd = [
+            "docker",
+            "run",
+            "-d",
+            "--rm",
+            "-v",
+            f"{self.temp_dir}:/workspace",
+            "--add-host",
+            "host.docker.internal:host-gateway",
+        ]
+        for host_path, container_path in self.volumes.items():
+            docker_cmd.extend(["-v", f"{host_path}:{container_path}"])
+        docker_cmd.extend([self.image, "tail", "-f", "/dev/null"])
+        result = subprocess.run(docker_cmd, capture_output=True, text=True)
         if result.returncode != 0:
             raise RuntimeError(f"Failed to start container: {result.stderr}")
 
